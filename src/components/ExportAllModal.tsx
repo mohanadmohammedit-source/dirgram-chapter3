@@ -129,6 +129,10 @@ export const ExportAllModal: React.FC<ExportAllModalProps> = ({
 
         {/* Modal Body */}
         <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50/80 p-3 text-xs text-emerald-900 flex items-start gap-2.5">
+            <span className="inline-flex rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white shrink-0">معاير A4 عمودي</span>
+            <span className="leading-relaxed">تمت إعادة صياغة كافة المخططات وأشكال الرسم والأسهم لتتطابق مع قياس الورق الرأسي (A4 Portrait) الخاص بكتيب مشروع التخرج، مما يضمن ثبات مقياس الرسم ووضوح الأسهم والنصوص دون أي انكماش.</span>
+          </div>
           {/* Word Export Mode */}
           <div>
             <h3 className="mb-2.5 font-display text-sm font-bold text-slate-800">

@@ -175,7 +175,7 @@ export const DiagramCanvas: React.FC<DiagramCanvasProps> = ({
           <title>${diagram.figureNumber} - ${diagram.title}</title>
           <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Mono:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@500;600;700&display=swap" rel="stylesheet" />
           <style>
-            @page { size: A4 landscape; margin: 6mm; }
+            @page { size: A4 portrait; margin: 10mm; }
             html, body {
               margin: 0;
               padding: 0;
@@ -189,7 +189,7 @@ export const DiagramCanvas: React.FC<DiagramCanvasProps> = ({
             svg {
               width: 100%;
               height: auto;
-              max-height: 196mm;
+              max-height: 275mm; max-width: 190mm;
               display: block;
             }
           </style>
