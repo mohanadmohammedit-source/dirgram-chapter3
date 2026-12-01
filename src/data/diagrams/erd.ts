@@ -8,13 +8,13 @@ import type { DiagramEdge, DiagramNode, DiagramSpec } from '../../types/diagram'
 // Engineered for A4 Landscape printing with ZERO overlapping ovals or crossings.
 // ============================================================================
 
-interface FanAttrDef {
+export interface FanAttrDef {
   label: string;
   isPk?: boolean;
   isPartialKey?: boolean;
 }
 
-interface FanSpec {
+export interface FanSpec {
   entityId: string;
   entityLabel: string;
   cx: number;
@@ -34,7 +34,7 @@ interface FanSpec {
  * Generates an entity rectangle + evenly fanned radial attribute ovals
  * with exact perimeter-to-perimeter arrow geometry (zero overlap!).
  */
-function buildChenEntityFan(spec: FanSpec): {
+export function buildChenEntityFan(spec: FanSpec): {
   nodes: DiagramNode[];
   edges: DiagramEdge[];
 } {
@@ -136,7 +136,7 @@ function buildChenEntityFan(spec: FanSpec): {
 // ============================================================================
 // Strong Entities (Top Row: 5 entities fanning UP, Bottom Row: 5 entities fanning DOWN)
 // ============================================================================
-const ENTITY_FANS: FanSpec[] = [
+export const ENTITY_FANS: FanSpec[] = [
   // ===== TOP ROW (cy = 328) =====
   {
     entityId: 'ENT_PERMISSION',
@@ -353,7 +353,7 @@ const ENTITY_FANS: FanSpec[] = [
 // Weak Entity Cluster: «تفاصيل قياس الأداء» beside «يُقاس بـ»
 // Depends on BOTH «المنشور التسويقي» and «مؤشر الأداء» via Identifying Relations
 // ============================================================================
-const WEAK_ENTITY_NODES: DiagramNode[] = [
+export const WEAK_ENTITY_NODES: DiagramNode[] = [
   {
     id: 'ENT_PERF_DETAILS',
     type: 'erd_chen_weak_entity',
@@ -416,7 +416,7 @@ const WEAK_ENTITY_NODES: DiagramNode[] = [
   },
 ];
 
-const WEAK_ENTITY_ATTR_EDGES: DiagramEdge[] = [
+export const WEAK_ENTITY_ATTR_EDGES: DiagramEdge[] = [
   {
     id: 'edge_ENT_PERF_DETAILS_attr_1',
     from: 'ENT_PERF_DETAILS',
@@ -474,7 +474,7 @@ const WEAK_ENTITY_ATTR_EDGES: DiagramEdge[] = [
 // ============================================================================
 // Relationship Diamonds (Regular & Double Identifying Diamonds)
 // ============================================================================
-const RELATION_NODES: DiagramNode[] = [
+export const RELATION_NODES: DiagramNode[] = [
   // Top row horizontal diamonds (cy = 328)
   {
     id: 'REL_ROLE_PERM',
@@ -613,7 +613,7 @@ const RELATION_NODES: DiagramNode[] = [
 // ============================================================================
 // Relationship Connector Lines with Boxed [1] / [M] / [N] Cardinalities
 // ============================================================================
-const RELATION_EDGES: DiagramEdge[] = [
+export const RELATION_EDGES: DiagramEdge[] = [
   // 0. Role [M] --- REL_ROLE_PERM (يمتلك) --- [N] Permission
   {
     id: 'erd-r0a',
