@@ -8,11 +8,12 @@ import { LEVEL1_P1, LEVEL1_P2, LEVEL1_P3, LEVEL1_P4 } from './level1Part1';
 import { LEVEL1_P5, LEVEL1_P6, LEVEL1_P7 } from './level1Part2';
 import { LEVEL2_DIAGRAMS } from './level2';
 import { ERD_DIAGRAM } from './erd';
+import { toPortraitDiagram } from './portraitAdapter';
 
 export { CONTEXT_DIAGRAM, LEVEL0_DIAGRAM };
 export { CONTEXT_DIAGRAM_REVISED, LEVEL0_DIAGRAM_REVISED };
 
-export const ALL_DIAGRAMS: DiagramSpec[] = [
+export const RAW_LANDSCAPE_DIAGRAMS: DiagramSpec[] = [
   CONTEXT_DIAGRAM_REVISED,
   LEVEL0_DIAGRAM_REVISED,
   LEVEL1_P1,
@@ -25,6 +26,9 @@ export const ALL_DIAGRAMS: DiagramSpec[] = [
   ...LEVEL2_DIAGRAMS,
   ERD_DIAGRAM,
 ];
+
+// All diagrams natively formatted for Portrait A4 standard (Graduation Project Book)
+export const ALL_DIAGRAMS: DiagramSpec[] = RAW_LANDSCAPE_DIAGRAMS.map(toPortraitDiagram);
 
 export const UR_CATALOG: Record<string, string> = {
   'UR-01': 'إدارة الحساب والوصول وربط صفحات فيسبوك',

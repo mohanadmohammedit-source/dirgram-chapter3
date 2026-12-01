@@ -77,7 +77,7 @@ function wTable(
   headerBgHex: string,
   colWidthsDxa?: number[]
 ): string {
-  const totalW = 14800;
+  const totalW = 9350;
   const widths =
     colWidthsDxa ?? headers.map(() => Math.floor(totalW / headers.length));
 
@@ -411,8 +411,8 @@ function dmlPolylineArrow(opts: {
 
   const lnW = Math.round((doubleLine ? Math.max(strokePt, 2.8) : strokePt) * 12700);
   const cmpdVal = doubleLine ? 'dbl' : 'sng';
-  const headW = thinHead ? 'sm' : 'med';
-  const headLen = thinHead ? 'sm' : 'med';
+  const headW = thinHead ? 'med' : 'lg';
+  const headLen = thinHead ? 'med' : 'lg';
 
   const dashXml = dashed ? '<a:prstDash val="dash"/>' : '';
   const headEndXml = arrowStart
@@ -471,7 +471,7 @@ function nodeToDrawingML(
   if (node.type === 'process') {
     const headerHPx = 30;
     const headerHEmu = toSizeEmu(headerHPx, ctx.scaleEmu);
-    const bodyFont = node.code === '0' ? 20 : 16;
+    const bodyFont = node.code === '0' ? 24 : 19;
 
     const bodyShape = dmlShape({
       id: ctx.nextId(),
@@ -717,7 +717,7 @@ function nodeToDrawingML(
       strokePt: isKey ? 1.4 : 1.0,
       text: node.label,
       textColor: isKey ? theme.titleColor : theme.processBodyText,
-      textSizeHalfPt: 13,
+      textSizeHalfPt: 16,
       textBold: true,
       textUnderline: node.isPartialKey ? 'dash' : Boolean(node.isPk),
       topInsetEmu: 6350,
@@ -826,7 +826,7 @@ function edgeToDrawingML(
     waypoints: edge.waypoints,
     ctx,
     strokeHex: edge.thinAttrArrow ? '#475569' : theme.edgeStroke,
-    strokePt: edge.thinAttrArrow ? 0.95 : 1.35,
+    strokePt: edge.thinAttrArrow ? 1.25 : 2.1,
     arrowStart: edge.arrowStart === true,
     arrowEnd: edge.arrowEnd !== false,
     thinHead: Boolean(edge.thinAttrArrow),
@@ -857,7 +857,7 @@ function edgeToDrawingML(
       strokePt: 0.65,
       text: edge.label,
       textColor: theme.edgeLabelText,
-      textSizeHalfPt: 13,
+      textSizeHalfPt: 16,
       textBold: true,
       topInsetEmu: 6350,
     });
@@ -1160,9 +1160,9 @@ function diagramToEditableWordParagraph(
   const totalPxW = diagram.width + padPx * 2;
   const totalPxH = diagram.height + padPx * 2;
 
-  // Landscape A4 inner page box: 10.45 in x 6.65 in -> 9,555,480 x 6,080,760 EMU
-  const maxEmuW = 9555480;
-  const maxEmuH = 6080760;
+  // Portrait A4 inner page box: ~6.5 in x 9.3 in -> 5,940,000 x 8,500,000 EMU
+  const maxEmuW = 5940000;
+  const maxEmuH = 8500000;
   const scaleEmu = Math.min(maxEmuW / totalPxW, maxEmuH / totalPxH);
 
   const grpCx = Math.round(totalPxW * scaleEmu);
@@ -1267,8 +1267,8 @@ function imageToDrawingParagraph(
   docPrId: number,
   title: string
 ): string {
-  const maxCx = 9450000;
-  const maxCy = 5950000;
+  const maxCx = 5940000;
+  const maxCy = 8500000;
   const aspect = imgW / imgH;
   let cx = maxCx;
   let cy = Math.round(cx / aspect);
@@ -1647,10 +1647,10 @@ async function generateDocxBlob(
     }
   }
 
-  // Landscape A4 section settings (297mm x 210mm = 16838 x 11906 twips, balanced print margins)
+  // Portrait A4 section settings (210mm x 297mm = 11906 x 16838 twips, standard graduation project margins)
   const sectPr = `<w:sectPr>
-    <w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>
-    <w:pgMar w:top="680" w:right="820" w:bottom="680" w:left="820" w:header="400" w:footer="400" w:gutter="0"/>
+    <w:pgSz w:w="11906" w:h="16838"/>
+    <w:pgMar w:top="1134" w:right="1417" w:bottom="1134" w:left="1134" w:header="720" w:footer="720" w:gutter="0"/>
     <w:bidi/>
   </w:sectPr>`;
 
@@ -1736,5 +1736,5 @@ export async function exportAllDiagramsToDocx(
   options: Omit<WordExportOptions, 'selectedDiagramIds'>
 ): Promise<void> {
   const blob = await generateDocxBlob(diagrams, theme, options, true);
-  downloadBlob(blob, 'الفصل_الثالث_كافة_مخططات_منصة_جدولة_فيسبوك_قابل_للتعديل.docx');
+  downloadBlob(blob, 'الفصل_الثالث_مخططات_منصة_فيسبوك_A4_عمودي_قابل_للتعديل.docx');
 }

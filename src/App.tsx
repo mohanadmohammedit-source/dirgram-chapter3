@@ -271,9 +271,14 @@ export default function App() {
               3.4
             </div>
             <div className="min-w-0">
-              <h1 className="truncate font-display text-sm font-extrabold text-slate-900">
-                مخططات الفصل الثالث — منصة جدولة فيسبوك
-              </h1>
+              <div className="flex items-center gap-2">
+                <h1 className="truncate font-display text-sm font-extrabold text-slate-900">
+                  مخططات الفصل الثالث — منصة جدولة فيسبوك
+                </h1>
+                <span className="hidden xl:inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-bold text-emerald-700 border border-emerald-200">
+                  A4 عمودي لمشروع التخرج
+                </span>
+              </div>
             </div>
           </div>
         </div>

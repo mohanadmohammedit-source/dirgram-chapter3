@@ -90,7 +90,7 @@ function renderNodeSvg(
     const r = 11;
     const lines = node.label.split('\n');
     const bodyCenterY = node.y + headerH + (node.h - headerH) / 2;
-    const fontSize = node.code === '0' ? 17 : 13.5;
+    const fontSize = node.code === '0' ? 20 : 15;
     const lineHeight = node.code === '0' ? 25 : 20;
 
     return `<g data-node-id="${escapeXml(node.id)}" class="diagram-node" style="cursor:pointer">
@@ -114,7 +114,7 @@ function renderNodeSvg(
           ? `<text x="${node.x + node.w - 10}" y="${node.y + 16}" text-anchor="end" fill="${theme.entityBorder}" fill-opacity="0.7" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="600">${escapeXml(node.code)}</text>`
           : ''
       }
-      ${renderMultilineText(lines, node.x + node.w / 2, node.y + node.h / 2 + 2, 14.5, 22, theme.entityText, 700)}
+      ${renderMultilineText(lines, node.x + node.w / 2, node.y + node.h / 2 + 2, 16, 23, theme.entityText, 700)}
     </g>`;
   }
 
@@ -282,7 +282,7 @@ function renderEdgeSvg(
     : edge.thinAttrArrow
       ? '#475569'
       : theme.edgeStroke;
-  const strokeWidth = isSelected ? 2.5 : edge.thinAttrArrow ? 1.15 : 1.7;
+  const strokeWidth = isSelected ? 2.8 : edge.thinAttrArrow ? 1.3 : 2.2;
   const pathD = buildOrthogonalPath(edge.waypoints, 6);
   const arrowEnd = edge.arrowEnd !== false;
   const arrowStart = edge.arrowStart === true;
@@ -490,13 +490,13 @@ export function renderDiagramToSvgString(
     <filter id="soft-shadow" x="-6%" y="-6%" width="112%" height="114%">
       <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.07"/>
     </filter>
-    <marker id="arrow-end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <marker id="arrow-end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="${theme.edgeStroke}"/>
     </marker>
     <marker id="attr-arrow-end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
       <path d="M 1 1.5 L 9.5 5 L 1 8.5 z" fill="#475569"/>
     </marker>
-    <marker id="arrow-start" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto">
+    <marker id="arrow-start" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="9" markerHeight="9" orient="auto">
       <path d="M 10 1 L 0 5 L 10 9 z" fill="${theme.edgeStroke}"/>
     </marker>
     <marker id="arrow-end-sel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
