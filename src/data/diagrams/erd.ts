@@ -2,15 +2,16 @@ import type { DiagramEdge, DiagramNode, DiagramSpec } from '../../types/diagram'
 
 // ============================================================================
 // Classic Chen ERD (EXACT style of reference graduation thesis: rectangles,
-// radial fanned oval attributes with thin arrows & underlined PKs, vertical
-// diamonds for relationships, and boxed [1]/[M] cardinality badges)
-// Engineered strictly for A4 Landscape printing (1684 x 1190 = 297mm x 210mm)
-// with crystal-clear font sizes and ZERO overlapping ovals or crossing lines!
+// double rectangles for weak entities, radial fanned oval attributes with thin
+// arrows & underlined PKs / dashed-underlined Partial Keys, vertical diamonds
+// & double diamonds for identifying relationships, and boxed [1]/[M]/[N] badges)
+// Engineered for A4 Landscape printing with ZERO overlapping ovals or crossings.
 // ============================================================================
 
 interface FanAttrDef {
   label: string;
   isPk?: boolean;
+  isPartialKey?: boolean;
 }
 
 interface FanSpec {
@@ -79,11 +80,10 @@ function buildChenEntityFan(spec: FanSpec): {
     const ox = cx + radiusX * Math.cos(thetaRad);
     const oy = cy + radiusY * Math.sin(thetaRad);
 
-    // Compute readable radial rotation along the ray (always right-side up: -85..+85 deg)
+    // Compute readable radial rotation along the ray (always right-side up: -82..+82 deg)
     let rotDeg = thetaDeg;
     if (rotDeg > 90) rotDeg -= 180;
     if (rotDeg < -90) rotDeg += 180;
-    // Clamp slightly so vertical petals remain pleasantly readable
     if (rotDeg > 82) rotDeg = 82;
     if (rotDeg < -82) rotDeg = -82;
 
@@ -93,6 +93,7 @@ function buildChenEntityFan(spec: FanSpec): {
       type: 'erd_attr',
       label: attr.label,
       isPk: attr.isPk,
+      isPartialKey: attr.isPartialKey,
       rotation: Math.round(rotDeg),
       x: Math.round(ox - ovalW / 2),
       y: Math.round(oy - ovalH / 2),
@@ -100,7 +101,7 @@ function buildChenEntityFan(spec: FanSpec): {
       h: ovalH,
     });
 
-    // Anchor on entity top/bottom perimeter spread evenly across inner 74% of box width
+    // Anchor on entity top/bottom perimeter spread evenly across inner 72% of box width
     const t = count > 1 ? idx / (count - 1) : 0.5;
     const anchorSpread = direction === 'up' ? t : 1 - t;
     const startX = cx - w * 0.36 + anchorSpread * (w * 0.72);
@@ -110,7 +111,6 @@ function buildChenEntityFan(spec: FanSpec): {
     const dx = ox - startX;
     const dy = oy - startY;
     const dist = Math.hypot(dx, dy) || 1;
-    // Oval semi-axis along ray direction is ovalW / 2 (since oval major axis aligns with ray!)
     const inset = ovalW / 2 + 2;
     const endX = ox - (dx / dist) * inset;
     const endY = oy - (dy / dist) * inset;
@@ -133,16 +133,35 @@ function buildChenEntityFan(spec: FanSpec): {
   return { nodes, edges };
 }
 
-// Build all 9 platform entities in a crystal-clear 4-over-5 A4 Landscape planar grid!
-// Canvas size: 1684 x 1140 (plus header/footer in SVG -> exact A4 Landscape 1684 x 1190 ratio!)
+// ============================================================================
+// Strong Entities (Top Row: 5 entities fanning UP, Bottom Row: 5 entities fanning DOWN)
+// ============================================================================
 const ENTITY_FANS: FanSpec[] = [
-  // ===== TOP ROW (y = 318): 4 entities fanning UPWARD into y = 45..265 =====
+  // ===== TOP ROW (cy = 328) =====
+  {
+    entityId: 'ENT_PERMISSION',
+    entityLabel: 'الصلاحية',
+    cx: 1815,
+    cy: 328,
+    w: 128,
+    h: 54,
+    direction: 'up',
+    radiusX: 108,
+    radiusY: 160,
+    angleSpreadDeg: 60,
+    ovalW: 112,
+    ovalH: 34,
+    attrs: [
+      { label: 'id الصلاحية', isPk: true },
+      { label: 'اسم الصلاحية' },
+    ],
+  },
   {
     entityId: 'ENT_ROLE',
-    entityLabel: 'الدور والصلاحية',
-    cx: 1500,
-    cy: 318,
-    w: 146,
+    entityLabel: 'الدور',
+    cx: 1522,
+    cy: 328,
+    w: 116,
     h: 54,
     direction: 'up',
     radiusX: 118,
@@ -153,22 +172,21 @@ const ENTITY_FANS: FanSpec[] = [
     attrs: [
       { label: 'id الدور', isPk: true },
       { label: 'اسم الدور' },
-      { label: 'الصلاحيات' },
       { label: 'تاريخ الإنشاء' },
     ],
   },
   {
     entityId: 'ENT_USER',
     entityLabel: 'المستخدم',
-    cx: 1110,
-    cy: 318,
+    cx: 1200,
+    cy: 328,
     w: 142,
     h: 54,
     direction: 'up',
-    radiusX: 168,
+    radiusX: 148,
     radiusY: 178,
-    angleSpreadDeg: 114,
-    ovalW: 112,
+    angleSpreadDeg: 104,
+    ovalW: 110,
     ovalH: 34,
     attrs: [
       { label: 'id المستخدم', isPk: true },
@@ -182,15 +200,15 @@ const ENTITY_FANS: FanSpec[] = [
   {
     entityId: 'ENT_PAGE',
     entityLabel: 'صفحة فيسبوك',
-    cx: 675,
-    cy: 318,
+    cx: 845,
+    cy: 328,
     w: 148,
     h: 54,
     direction: 'up',
-    radiusX: 168,
+    radiusX: 148,
     radiusY: 178,
-    angleSpreadDeg: 114,
-    ovalW: 112,
+    angleSpreadDeg: 104,
+    ovalW: 110,
     ovalH: 34,
     attrs: [
       { label: 'id الصفحة', isPk: true },
@@ -204,15 +222,15 @@ const ENTITY_FANS: FanSpec[] = [
   {
     entityId: 'ENT_POST',
     entityLabel: 'المنشور التسويقي',
-    cx: 235,
-    cy: 318,
+    cx: 490,
+    cy: 328,
     w: 152,
     h: 54,
     direction: 'up',
-    radiusX: 168,
+    radiusX: 148,
     radiusY: 178,
-    angleSpreadDeg: 114,
-    ovalW: 112,
+    angleSpreadDeg: 104,
+    ovalW: 110,
     ovalH: 34,
     attrs: [
       { label: 'id المنشور', isPk: true },
@@ -224,18 +242,18 @@ const ENTITY_FANS: FanSpec[] = [
     ],
   },
 
-  // ===== BOTTOM ROW (y = 755): 5 entities fanning DOWNWARD into y = 830..1030 =====
+  // ===== BOTTOM ROW (cy = 810) =====
   {
     entityId: 'ENT_ADMIN_LOG',
-    entityLabel: 'السجل الإداري',
-    cx: 1505,
-    cy: 755,
-    w: 146,
+    entityLabel: 'سجل أنشطة النظام',
+    cx: 1785,
+    cy: 810,
+    w: 166,
     h: 54,
     direction: 'down',
-    radiusX: 112,
-    radiusY: 176,
-    angleSpreadDeg: 86,
+    radiusX: 132,
+    radiusY: 186,
+    angleSpreadDeg: 96,
     ovalW: 108,
     ovalH: 32,
     attrs: [
@@ -249,15 +267,15 @@ const ENTITY_FANS: FanSpec[] = [
   {
     entityId: 'ENT_PLAN',
     entityLabel: 'الخطة التسويقية',
-    cx: 1170,
-    cy: 755,
+    cx: 1465,
+    cy: 810,
     w: 148,
     h: 54,
     direction: 'down',
-    radiusX: 122,
-    radiusY: 184,
-    angleSpreadDeg: 92,
-    ovalW: 108,
+    radiusX: 142,
+    radiusY: 196,
+    angleSpreadDeg: 108,
+    ovalW: 106,
     ovalH: 32,
     attrs: [
       { label: 'id الخطة', isPk: true },
@@ -271,15 +289,15 @@ const ENTITY_FANS: FanSpec[] = [
   {
     entityId: 'ENT_AI_OUT',
     entityLabel: 'مخرج الذكاء',
-    cx: 840,
-    cy: 755,
+    cx: 1110,
+    cy: 810,
     w: 142,
     h: 54,
     direction: 'down',
-    radiusX: 122,
-    radiusY: 184,
-    angleSpreadDeg: 92,
-    ovalW: 110,
+    radiusX: 142,
+    radiusY: 196,
+    angleSpreadDeg: 108,
+    ovalW: 108,
     ovalH: 32,
     attrs: [
       { label: 'id المخرج', isPk: true },
@@ -293,14 +311,14 @@ const ENTITY_FANS: FanSpec[] = [
   {
     entityId: 'ENT_JOB',
     entityLabel: 'مهمة الجدولة',
-    cx: 505,
-    cy: 755,
+    cx: 795,
+    cy: 810,
     w: 142,
     h: 54,
     direction: 'down',
-    radiusX: 116,
-    radiusY: 180,
-    angleSpreadDeg: 88,
+    radiusX: 132,
+    radiusY: 188,
+    angleSpreadDeg: 98,
     ovalW: 110,
     ovalH: 32,
     attrs: [
@@ -314,36 +332,165 @@ const ENTITY_FANS: FanSpec[] = [
   {
     entityId: 'ENT_METRIC',
     entityLabel: 'مؤشر الأداء',
-    cx: 175,
-    cy: 755,
+    cx: 490,
+    cy: 810,
     w: 142,
     h: 54,
     direction: 'down',
-    radiusX: 122,
-    radiusY: 184,
-    angleSpreadDeg: 92,
-    ovalW: 108,
-    ovalH: 32,
+    radiusX: 98,
+    radiusY: 150,
+    angleSpreadDeg: 52,
+    ovalW: 116,
+    ovalH: 34,
     attrs: [
-      { label: 'id المؤشر', isPk: true },
-      { label: 'الوصول' },
-      { label: 'مرات الظهور' },
-      { label: 'إجمالي التفاعل' },
-      { label: 'معدل التفاعل' },
-      { label: 'وقت الجلب' },
+      { label: 'معرف المؤشر', isPk: true },
+      { label: 'اسم المؤشر' },
     ],
   },
 ];
 
-// Relationship Diamonds (tall elegant Chen diamonds, matching the reference image!)
+// ============================================================================
+// Weak Entity Cluster: «تفاصيل قياس الأداء» beside «يُقاس بـ»
+// Depends on BOTH «المنشور التسويقي» and «مؤشر الأداء» via Identifying Relations
+// ============================================================================
+const WEAK_ENTITY_NODES: DiagramNode[] = [
+  {
+    id: 'ENT_PERF_DETAILS',
+    type: 'erd_chen_weak_entity',
+    label: 'تفاصيل قياس الأداء',
+    x: 207,
+    y: 539,
+    w: 166,
+    h: 62,
+  },
+  {
+    id: 'ENT_PERF_DETAILS_attr_1',
+    type: 'erd_attr',
+    label: 'معرف التفصيل',
+    isPartialKey: true,
+    rotation: 0,
+    x: 28,
+    y: 434,
+    w: 124,
+    h: 36,
+  },
+  {
+    id: 'ENT_PERF_DETAILS_attr_2',
+    type: 'erd_attr',
+    label: 'نوع القياس',
+    rotation: 0,
+    x: 20,
+    y: 512,
+    w: 124,
+    h: 36,
+  },
+  {
+    id: 'ENT_PERF_DETAILS_attr_3',
+    type: 'erd_attr',
+    label: 'قيمة القياس',
+    rotation: 0,
+    x: 20,
+    y: 590,
+    w: 124,
+    h: 36,
+  },
+  {
+    id: 'ENT_PERF_DETAILS_attr_4',
+    type: 'erd_attr',
+    label: 'وقت الجلب',
+    rotation: 0,
+    x: 28,
+    y: 668,
+    w: 124,
+    h: 36,
+  },
+  {
+    id: 'ERD_PERF_NOTE',
+    type: 'erd_note',
+    label:
+      'توضيح الكيان الضعيف (تفاصيل قياس الأداء)\nالمفتاح الجزئي: معرف التفصيل (مسطّر بخط متقطع)\nالمفتاح المركب: (id المنشور + معرف المؤشر + معرف التفصيل)\nيحدد نوع المؤشر/تفاصيل القياس (مثل: الإعجابات،\nالتعليقات، المشاركات، الوصول، الظهور — أمثلة توضيحية)',
+    x: 18,
+    y: 846,
+    w: 364,
+    h: 128,
+  },
+];
+
+const WEAK_ENTITY_ATTR_EDGES: DiagramEdge[] = [
+  {
+    id: 'edge_ENT_PERF_DETAILS_attr_1',
+    from: 'ENT_PERF_DETAILS',
+    to: 'ENT_PERF_DETAILS_attr_1',
+    label: '',
+    waypoints: [
+      [207, 550],
+      [154, 452],
+    ],
+    labelPos: [180, 501],
+    arrowEnd: true,
+    thinAttrArrow: true,
+  },
+  {
+    id: 'edge_ENT_PERF_DETAILS_attr_2',
+    from: 'ENT_PERF_DETAILS',
+    to: 'ENT_PERF_DETAILS_attr_2',
+    label: '',
+    waypoints: [
+      [207, 563],
+      [146, 530],
+    ],
+    labelPos: [176, 546],
+    arrowEnd: true,
+    thinAttrArrow: true,
+  },
+  {
+    id: 'edge_ENT_PERF_DETAILS_attr_3',
+    from: 'ENT_PERF_DETAILS',
+    to: 'ENT_PERF_DETAILS_attr_3',
+    label: '',
+    waypoints: [
+      [207, 577],
+      [146, 608],
+    ],
+    labelPos: [176, 592],
+    arrowEnd: true,
+    thinAttrArrow: true,
+  },
+  {
+    id: 'edge_ENT_PERF_DETAILS_attr_4',
+    from: 'ENT_PERF_DETAILS',
+    to: 'ENT_PERF_DETAILS_attr_4',
+    label: '',
+    waypoints: [
+      [207, 590],
+      [154, 686],
+    ],
+    labelPos: [180, 638],
+    arrowEnd: true,
+    thinAttrArrow: true,
+  },
+];
+
+// ============================================================================
+// Relationship Diamonds (Regular & Double Identifying Diamonds)
+// ============================================================================
 const RELATION_NODES: DiagramNode[] = [
-  // Top row horizontal diamonds (cy = 318)
+  // Top row horizontal diamonds (cy = 328)
+  {
+    id: 'REL_ROLE_PERM',
+    type: 'erd_chen_relation',
+    label: 'يمتلك',
+    x: 1630,
+    y: 284,
+    w: 72,
+    h: 88,
+  },
   {
     id: 'REL_ROLE',
     type: 'erd_chen_relation',
     label: 'يُسند له',
-    x: 1269,
-    y: 274,
+    x: 1332,
+    y: 284,
     w: 72,
     h: 88,
   },
@@ -351,8 +498,8 @@ const RELATION_NODES: DiagramNode[] = [
     id: 'REL_CONNECT',
     type: 'erd_chen_relation',
     label: 'يربط',
-    x: 856,
-    y: 274,
+    x: 988,
+    y: 284,
     w: 72,
     h: 88,
   },
@@ -360,8 +507,8 @@ const RELATION_NODES: DiagramNode[] = [
     id: 'REL_CONTAINS',
     type: 'erd_chen_relation',
     label: 'تضم',
-    x: 418,
-    y: 274,
+    x: 632,
+    y: 284,
     w: 72,
     h: 88,
   },
@@ -371,8 +518,8 @@ const RELATION_NODES: DiagramNode[] = [
     id: 'REL_LOG',
     type: 'erd_chen_relation',
     label: 'ينفّذ',
-    x: 1464,
-    y: 492,
+    x: 1749,
+    y: 526,
     w: 72,
     h: 88,
   },
@@ -380,8 +527,8 @@ const RELATION_NODES: DiagramNode[] = [
     id: 'REL_CREATE_PLAN',
     type: 'erd_chen_relation',
     label: 'يُعدّ',
-    x: 1104,
-    y: 492,
+    x: 1289,
+    y: 526,
     w: 72,
     h: 88,
   },
@@ -389,8 +536,8 @@ const RELATION_NODES: DiagramNode[] = [
     id: 'REL_ORGANIZE',
     type: 'erd_chen_relation',
     label: 'تنظّم',
-    x: 724,
-    y: 432,
+    x: 959,
+    y: 442,
     w: 72,
     h: 88,
   },
@@ -398,8 +545,8 @@ const RELATION_NODES: DiagramNode[] = [
     id: 'REL_APPROVE',
     type: 'erd_chen_relation',
     label: 'يُعتمد كـ',
-    x: 564,
-    y: 556,
+    x: 806,
+    y: 582,
     w: 78,
     h: 88,
   },
@@ -407,8 +554,8 @@ const RELATION_NODES: DiagramNode[] = [
     id: 'REL_SCHEDULE',
     type: 'erd_chen_relation',
     label: 'يُجدول',
-    x: 344,
-    y: 530,
+    x: 611,
+    y: 564,
     w: 74,
     h: 88,
   },
@@ -416,19 +563,39 @@ const RELATION_NODES: DiagramNode[] = [
     id: 'REL_MEASURE',
     type: 'erd_chen_relation',
     label: 'يُقاس بـ',
-    x: 142,
-    y: 492,
-    w: 76,
+    x: 451,
+    y: 526,
+    w: 78,
     h: 88,
   },
 
-  // Bottom row horizontal diamonds (cy = 755)
+  // Identifying Relationships (Double Diamonds) linking Weak Entity to BOTH Owners
+  {
+    id: 'REL_ID_POST',
+    type: 'erd_chen_identifying_relation',
+    label: 'يرتبط بـ',
+    x: 259,
+    y: 370,
+    w: 92,
+    h: 90,
+  },
+  {
+    id: 'REL_ID_METRIC',
+    type: 'erd_chen_identifying_relation',
+    label: 'يُعرّف بـ',
+    x: 259,
+    y: 680,
+    w: 92,
+    h: 90,
+  },
+
+  // Bottom row horizontal diamonds (cy = 810)
   {
     id: 'REL_GENERATE',
     type: 'erd_chen_relation',
     label: 'تولّد',
-    x: 969,
-    y: 711,
+    x: 1252,
+    y: 766,
     w: 72,
     h: 88,
   },
@@ -436,29 +603,63 @@ const RELATION_NODES: DiagramNode[] = [
     id: 'REL_RECORD',
     type: 'erd_chen_relation',
     label: 'توثّق',
-    x: 304,
-    y: 711,
+    x: 606,
+    y: 766,
     w: 72,
     h: 88,
   },
 ];
 
-// Relationship Connector Lines with Boxed [1] / [M] Cardinalities
+// ============================================================================
+// Relationship Connector Lines with Boxed [1] / [M] / [N] Cardinalities
+// ============================================================================
 const RELATION_EDGES: DiagramEdge[] = [
-  // 1. Role [1] --- REL_ROLE --- [M] User
+  // 0. Role [M] --- REL_ROLE_PERM (يمتلك) --- [N] Permission
+  {
+    id: 'erd-r0a',
+    from: 'ENT_ROLE',
+    to: 'REL_ROLE_PERM',
+    label: '',
+    waypoints: [
+      [1580, 328],
+      [1630, 328],
+    ],
+    labelPos: [1605, 328],
+    arrowEnd: false,
+    cardinalityStart: 'M',
+    cardinalityStartPos: [1605, 304],
+    boxedCardinality: true,
+  },
+  {
+    id: 'erd-r0b',
+    from: 'REL_ROLE_PERM',
+    to: 'ENT_PERMISSION',
+    label: '',
+    waypoints: [
+      [1702, 328],
+      [1751, 328],
+    ],
+    labelPos: [1726, 328],
+    arrowEnd: false,
+    cardinalityEnd: 'N',
+    cardinalityEndPos: [1726, 304],
+    boxedCardinality: true,
+  },
+
+  // 1. Role [1] --- REL_ROLE (يُسند له) --- [M] User
   {
     id: 'erd-r1a',
     from: 'ENT_ROLE',
     to: 'REL_ROLE',
     label: '',
     waypoints: [
-      [1427, 318],
-      [1341, 318],
+      [1464, 328],
+      [1404, 328],
     ],
-    labelPos: [1384, 318],
+    labelPos: [1434, 328],
     arrowEnd: false,
     cardinalityStart: '1',
-    cardinalityStartPos: [1392, 294],
+    cardinalityStartPos: [1434, 304],
     boxedCardinality: true,
   },
   {
@@ -467,30 +668,30 @@ const RELATION_EDGES: DiagramEdge[] = [
     to: 'ENT_USER',
     label: '',
     waypoints: [
-      [1269, 318],
-      [1181, 318],
+      [1332, 328],
+      [1271, 328],
     ],
-    labelPos: [1225, 318],
+    labelPos: [1302, 328],
     arrowEnd: false,
     cardinalityEnd: 'M',
-    cardinalityEndPos: [1220, 294],
+    cardinalityEndPos: [1302, 304],
     boxedCardinality: true,
   },
 
-  // 2. User [1] --- REL_CONNECT --- [M] FacebookPage
+  // 2. User [1] --- REL_CONNECT (يربط) --- [M] FacebookPage
   {
     id: 'erd-r2a',
     from: 'ENT_USER',
     to: 'REL_CONNECT',
     label: '',
     waypoints: [
-      [1039, 318],
-      [928, 318],
+      [1129, 328],
+      [1060, 328],
     ],
-    labelPos: [984, 318],
+    labelPos: [1095, 328],
     arrowEnd: false,
     cardinalityStart: '1',
-    cardinalityStartPos: [992, 294],
+    cardinalityStartPos: [1095, 304],
     boxedCardinality: true,
   },
   {
@@ -499,30 +700,30 @@ const RELATION_EDGES: DiagramEdge[] = [
     to: 'ENT_PAGE',
     label: '',
     waypoints: [
-      [856, 318],
-      [749, 318],
+      [988, 328],
+      [919, 328],
     ],
-    labelPos: [802, 318],
+    labelPos: [954, 328],
     arrowEnd: false,
     cardinalityEnd: 'M',
-    cardinalityEndPos: [796, 294],
+    cardinalityEndPos: [954, 304],
     boxedCardinality: true,
   },
 
-  // 3. FacebookPage [1] --- REL_CONTAINS --- [M] Post
+  // 3. FacebookPage [1] --- REL_CONTAINS (تضم) --- [M] Post
   {
     id: 'erd-r3a',
     from: 'ENT_PAGE',
     to: 'REL_CONTAINS',
     label: '',
     waypoints: [
-      [601, 318],
-      [490, 318],
+      [771, 328],
+      [704, 328],
     ],
-    labelPos: [545, 318],
+    labelPos: [738, 328],
     arrowEnd: false,
     cardinalityStart: '1',
-    cardinalityStartPos: [555, 294],
+    cardinalityStartPos: [738, 304],
     boxedCardinality: true,
   },
   {
@@ -531,30 +732,30 @@ const RELATION_EDGES: DiagramEdge[] = [
     to: 'ENT_POST',
     label: '',
     waypoints: [
-      [418, 318],
-      [311, 318],
+      [632, 328],
+      [566, 328],
     ],
-    labelPos: [365, 318],
+    labelPos: [599, 328],
     arrowEnd: false,
     cardinalityEnd: 'M',
-    cardinalityEndPos: [358, 294],
+    cardinalityEndPos: [599, 304],
     boxedCardinality: true,
   },
 
-  // 4. User [1] --- REL_LOG --- [M] AdminLog
+  // 4. User [1] --- REL_LOG (ينفّذ) --- [M] SystemActivityLog (سجل أنشطة النظام)
   {
     id: 'erd-r4a',
     from: 'ENT_USER',
     to: 'REL_LOG',
     label: '',
     waypoints: [
-      [1158, 345],
-      [1500, 492],
+      [1245, 355],
+      [1785, 526],
     ],
-    labelPos: [1330, 418],
+    labelPos: [1515, 440],
     arrowEnd: false,
     cardinalityStart: '1',
-    cardinalityStartPos: [1285, 376],
+    cardinalityStartPos: [1495, 412],
     boxedCardinality: true,
   },
   {
@@ -563,30 +764,30 @@ const RELATION_EDGES: DiagramEdge[] = [
     to: 'ENT_ADMIN_LOG',
     label: '',
     waypoints: [
-      [1500, 580],
-      [1500, 728],
+      [1785, 614],
+      [1785, 783],
     ],
-    labelPos: [1500, 654],
+    labelPos: [1785, 698],
     arrowEnd: false,
     cardinalityEnd: 'M',
-    cardinalityEndPos: [1524, 656],
+    cardinalityEndPos: [1810, 698],
     boxedCardinality: true,
   },
 
-  // 5. User [1] --- REL_CREATE_PLAN --- [M] MarketingPlan
+  // 5. User [1] --- REL_CREATE_PLAN (يُعدّ) --- [M] MarketingPlan
   {
     id: 'erd-r5a',
     from: 'ENT_USER',
     to: 'REL_CREATE_PLAN',
     label: '',
     waypoints: [
-      [1110, 345],
-      [1140, 492],
+      [1200, 355],
+      [1325, 526],
     ],
-    labelPos: [1125, 418],
+    labelPos: [1262, 440],
     arrowEnd: false,
     cardinalityStart: '1',
-    cardinalityStartPos: [1148, 414],
+    cardinalityStartPos: [1288, 434],
     boxedCardinality: true,
   },
   {
@@ -595,30 +796,30 @@ const RELATION_EDGES: DiagramEdge[] = [
     to: 'ENT_PLAN',
     label: '',
     waypoints: [
-      [1140, 580],
-      [1170, 728],
+      [1325, 614],
+      [1465, 783],
     ],
-    labelPos: [1155, 654],
+    labelPos: [1395, 698],
     arrowEnd: false,
     cardinalityEnd: 'M',
-    cardinalityEndPos: [1182, 654],
+    cardinalityEndPos: [1422, 694],
     boxedCardinality: true,
   },
 
-  // 6. MarketingPlan [1] --- REL_ORGANIZE --- [M] Post
+  // 6. MarketingPlan [1] --- REL_ORGANIZE (تنظّم) --- [M] Post
   {
     id: 'erd-r6a',
     from: 'ENT_PLAN',
     to: 'REL_ORGANIZE',
     label: '',
     waypoints: [
-      [1125, 728],
-      [796, 476],
+      [1420, 783],
+      [1031, 486],
     ],
-    labelPos: [960, 602],
+    labelPos: [1225, 634],
     arrowEnd: false,
     cardinalityStart: '1',
-    cardinalityStartPos: [985, 594],
+    cardinalityStartPos: [1245, 614],
     boxedCardinality: true,
   },
   {
@@ -627,30 +828,30 @@ const RELATION_EDGES: DiagramEdge[] = [
     to: 'ENT_POST',
     label: '',
     waypoints: [
-      [724, 476],
-      [295, 345],
+      [959, 486],
+      [560, 355],
     ],
-    labelPos: [510, 410],
+    labelPos: [760, 420],
     arrowEnd: false,
     cardinalityEnd: 'M',
-    cardinalityEndPos: [530, 392],
+    cardinalityEndPos: [776, 398],
     boxedCardinality: true,
   },
 
-  // 7. AIOutput [M] --- REL_APPROVE --- [1] Post
+  // 7. AIOutput [M] --- REL_APPROVE (يُعتمد كـ) --- [1] Post
   {
     id: 'erd-r7a',
     from: 'ENT_AI_OUT',
     to: 'REL_APPROVE',
     label: '',
     waypoints: [
-      [805, 728],
-      [642, 600],
+      [1075, 783],
+      [884, 626],
     ],
-    labelPos: [724, 664],
+    labelPos: [980, 704],
     arrowEnd: false,
     cardinalityStart: 'M',
-    cardinalityStartPos: [740, 646],
+    cardinalityStartPos: [998, 686],
     boxedCardinality: true,
   },
   {
@@ -659,30 +860,30 @@ const RELATION_EDGES: DiagramEdge[] = [
     to: 'ENT_POST',
     label: '',
     waypoints: [
-      [564, 600],
-      [265, 345],
+      [806, 626],
+      [538, 355],
     ],
-    labelPos: [414, 472],
+    labelPos: [672, 490],
     arrowEnd: false,
     cardinalityEnd: '1',
-    cardinalityEndPos: [454, 478],
+    cardinalityEndPos: [718, 502],
     boxedCardinality: true,
   },
 
-  // 8. Post [1] --- REL_SCHEDULE --- [M] PublishJob
+  // 8. Post [1] --- REL_SCHEDULE (يُجدول) --- [M] PublishJob
   {
     id: 'erd-r8a',
     from: 'ENT_POST',
     to: 'REL_SCHEDULE',
     label: '',
     waypoints: [
-      [235, 345],
-      [381, 530],
+      [514, 355],
+      [648, 564],
     ],
-    labelPos: [308, 438],
+    labelPos: [581, 460],
     arrowEnd: false,
     cardinalityStart: '1',
-    cardinalityStartPos: [286, 444],
+    cardinalityStartPos: [558, 468],
     boxedCardinality: true,
   },
   {
@@ -691,30 +892,30 @@ const RELATION_EDGES: DiagramEdge[] = [
     to: 'ENT_JOB',
     label: '',
     waypoints: [
-      [381, 618],
-      [485, 728],
+      [648, 652],
+      [775, 783],
     ],
-    labelPos: [433, 673],
+    labelPos: [712, 718],
     arrowEnd: false,
     cardinalityEnd: 'M',
-    cardinalityEndPos: [460, 664],
+    cardinalityEndPos: [738, 708],
     boxedCardinality: true,
   },
 
-  // 9. Post [1] --- REL_MEASURE --- [M] PerformanceMetric
+  // 9. Post [1] --- REL_MEASURE (يُقاس بـ) --- [M] PerformanceMetric (PRESERVED DIRECT RELATION)
   {
     id: 'erd-r9a',
     from: 'ENT_POST',
     to: 'REL_MEASURE',
     label: '',
     waypoints: [
-      [205, 345],
-      [180, 492],
+      [490, 355],
+      [490, 526],
     ],
-    labelPos: [192, 418],
+    labelPos: [490, 440],
     arrowEnd: false,
     cardinalityStart: '1',
-    cardinalityStartPos: [164, 418],
+    cardinalityStartPos: [464, 440],
     boxedCardinality: true,
   },
   {
@@ -723,30 +924,30 @@ const RELATION_EDGES: DiagramEdge[] = [
     to: 'ENT_METRIC',
     label: '',
     waypoints: [
-      [180, 580],
-      [175, 728],
+      [490, 614],
+      [490, 783],
     ],
-    labelPos: [178, 654],
+    labelPos: [490, 698],
     arrowEnd: false,
     cardinalityEnd: 'M',
-    cardinalityEndPos: [152, 654],
+    cardinalityEndPos: [464, 698],
     boxedCardinality: true,
   },
 
-  // 10. MarketingPlan [1] --- REL_GENERATE --- [M] AIOutput
+  // 10. MarketingPlan [1] --- REL_GENERATE (تولّد) --- [M] AIOutput
   {
     id: 'erd-r10a',
     from: 'ENT_PLAN',
     to: 'REL_GENERATE',
     label: '',
     waypoints: [
-      [1096, 755],
-      [1041, 755],
+      [1391, 810],
+      [1324, 810],
     ],
-    labelPos: [1068, 755],
+    labelPos: [1358, 810],
     arrowEnd: false,
     cardinalityStart: '1',
-    cardinalityStartPos: [1068, 730],
+    cardinalityStartPos: [1358, 785],
     boxedCardinality: true,
   },
   {
@@ -755,30 +956,30 @@ const RELATION_EDGES: DiagramEdge[] = [
     to: 'ENT_AI_OUT',
     label: '',
     waypoints: [
-      [969, 755],
-      [911, 755],
+      [1252, 810],
+      [1181, 810],
     ],
-    labelPos: [940, 755],
+    labelPos: [1216, 810],
     arrowEnd: false,
     cardinalityEnd: 'M',
-    cardinalityEndPos: [940, 730],
+    cardinalityEndPos: [1216, 785],
     boxedCardinality: true,
   },
 
-  // 11. PublishJob [1] --- REL_RECORD --- [M] PerformanceMetric
+  // 11. PublishJob [1] --- REL_RECORD (توثّق) --- [M] PerformanceMetric
   {
     id: 'erd-r11a',
     from: 'ENT_JOB',
     to: 'REL_RECORD',
     label: '',
     waypoints: [
-      [434, 755],
-      [376, 755],
+      [724, 810],
+      [678, 810],
     ],
-    labelPos: [405, 755],
+    labelPos: [701, 810],
     arrowEnd: false,
     cardinalityStart: '1',
-    cardinalityStartPos: [405, 730],
+    cardinalityStartPos: [701, 785],
     boxedCardinality: true,
   },
   {
@@ -787,13 +988,79 @@ const RELATION_EDGES: DiagramEdge[] = [
     to: 'ENT_METRIC',
     label: '',
     waypoints: [
-      [304, 755],
-      [246, 755],
+      [606, 810],
+      [561, 810],
     ],
-    labelPos: [275, 755],
+    labelPos: [584, 810],
     arrowEnd: false,
     cardinalityEnd: 'M',
-    cardinalityEndPos: [275, 730],
+    cardinalityEndPos: [584, 785],
+    boxedCardinality: true,
+  },
+
+  // 12. Identifying Relation 1: Post [1] --- <<يرتبط بـ>> === [M] Weak Entity (تفاصيل قياس الأداء)
+  {
+    id: 'erd-r12a',
+    from: 'ENT_POST',
+    to: 'REL_ID_POST',
+    label: '',
+    waypoints: [
+      [414, 342],
+      [351, 415],
+    ],
+    labelPos: [382, 378],
+    arrowEnd: false,
+    cardinalityStart: '1',
+    cardinalityStartPos: [402, 392],
+    boxedCardinality: true,
+  },
+  {
+    id: 'erd-r12b',
+    from: 'REL_ID_POST',
+    to: 'ENT_PERF_DETAILS',
+    label: '',
+    waypoints: [
+      [305, 460],
+      [305, 539],
+    ],
+    labelPos: [305, 500],
+    arrowEnd: false,
+    doubleLine: true,
+    cardinalityEnd: 'M',
+    cardinalityEndPos: [330, 499],
+    boxedCardinality: true,
+  },
+
+  // 13. Identifying Relation 2: PerformanceMetric [1] --- <<يُعرّف بـ>> === [M] Weak Entity (تفاصيل قياس الأداء)
+  {
+    id: 'erd-r13a',
+    from: 'ENT_METRIC',
+    to: 'REL_ID_METRIC',
+    label: '',
+    waypoints: [
+      [419, 796],
+      [351, 725],
+    ],
+    labelPos: [385, 760],
+    arrowEnd: false,
+    cardinalityStart: '1',
+    cardinalityStartPos: [402, 742],
+    boxedCardinality: true,
+  },
+  {
+    id: 'erd-r13b',
+    from: 'REL_ID_METRIC',
+    to: 'ENT_PERF_DETAILS',
+    label: '',
+    waypoints: [
+      [305, 680],
+      [305, 601],
+    ],
+    labelPos: [305, 640],
+    arrowEnd: false,
+    doubleLine: true,
+    cardinalityEnd: 'M',
+    cardinalityEndPos: [330, 641],
     boxedCardinality: true,
   },
 ];
@@ -809,13 +1076,14 @@ export const ERD_DIAGRAM: DiagramSpec = {
   category: 'erd',
   categoryLabel: 'مخطط الكينونات والعلاقات (ERD)',
   title: 'مخطط الكينونات والعلاقات (ERD) — تصميم تشين القياسي للطباعة A4',
-  subtitle: 'الكينونات التسع وصفاتها البيضاوية المتفرعة وعلاقاتها المعينية ودرجاتها (1 : M) بنسبة A4 أفقية',
+  subtitle:
+    'الكينونات القوية العشر والكيان الضعيف «تفاصيل قياس الأداء» بعلاقاته التعريفية ودرجاتها (1 : M و M : N) بنسبة A4 أفقية',
   description:
-    'يعرض مخطط الكينونات والعلاقات (ERD) وفق نموذج تشين الأكاديمي القياسي البنية البياناتية الشاملة لمنصة جدولة النشر على فيسبوك وإدارة المحتوى التسويقي، متضمناً الكينونات التسع الرئيسية (الدور والصلاحية، المستخدم، صفحة فيسبوك، المنشور التسويقي، السجل الإداري، الخطة التسويقية، مخرج الذكاء، مهمة الجدولة، ومؤشر الأداء) مع صفاتها البيضاوية المتفرعة والمفاتيح الأساسية المسطّرة (PK) والعلاقات المعينية ودرجاتها (1 : M) بتنسيق مصمم بدقة للطباعة الواضحة على ورق A4 أفقي دون أي تداخل.',
+    'يعرض مخطط الكينونات والعلاقات (ERD) وفق نموذج تشين الأكاديمي القياسي البنية البياناتية الشاملة لمنصة جدولة النشر على فيسبوك وإدارة المحتوى التسويقي، متضمناً الكينونات القوية (الدور، الصلاحية بعلاقة M:N، المستخدم، صفحة فيسبوك، المنشور التسويقي، سجل أنشطة النظام، الخطة التسويقية، مخرج الذكاء، مهمة الجدولة، ومؤشر الأداء بصفتيه معرف المؤشر واسم المؤشر) مع الإبقاء على العلاقة المباشرة «يُقاس بـ» وإضافة الكيان الضعيف «تفاصيل قياس الأداء» المرتبط بعلاقتين تعريفيتين مع كل من المنشور التسويقي ومؤشر الأداء ومفتاحه الجزئي «معرف التفصيل» والمفتاح المركب (id المنشور + معرف المؤشر + معرف التفصيل).',
   urIds: ['UR-01', 'UR-02', 'UR-03', 'UR-04', 'UR-05', 'UR-06', 'UR-07'],
   frIds: ['FR-01', 'FR-04', 'FR-08', 'FR-10', 'FR-12', 'FR-17', 'FR-25', 'FR-28', 'FR-33'],
-  width: 1684,
-  height: 1036,
-  nodes: [...allFanNodes, ...RELATION_NODES],
-  edges: [...allFanEdges, ...RELATION_EDGES],
+  width: 1956,
+  height: 1120,
+  nodes: [...allFanNodes, ...WEAK_ENTITY_NODES, ...RELATION_NODES],
+  edges: [...allFanEdges, ...WEAK_ENTITY_ATTR_EDGES, ...RELATION_EDGES],
 };

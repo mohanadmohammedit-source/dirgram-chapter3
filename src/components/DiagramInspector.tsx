@@ -23,8 +23,11 @@ const NODE_TYPE_LABELS: Record<string, string> = {
   erd_entity: 'كينونة (Entity)',
   erd_relation: 'علاقة (Relationship)',
   erd_chen_entity: 'كينونة (Entity)',
+  erd_chen_weak_entity: 'كينونة ضعيفة (Weak Entity)',
   erd_chen_relation: 'علاقة معينية (Relationship)',
+  erd_chen_identifying_relation: 'علاقة تعريفية (Identifying Relationship)',
   erd_attr: 'صفة بيضاوية (Attribute)',
+  erd_note: 'ملاحظة أكاديمية (Note)',
 };
 
 export const DiagramInspector: React.FC<DiagramInspectorProps> = ({

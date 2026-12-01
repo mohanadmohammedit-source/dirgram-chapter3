@@ -176,6 +176,18 @@ function renderNodeSvg(
     </g>`;
   }
 
+  if (node.type === 'erd_chen_weak_entity') {
+    const cx = node.x + node.w / 2;
+    const cy = node.y + node.h / 2;
+    const lines = node.label.split('\n');
+    return `<g data-node-id="${escapeXml(node.id)}" class="diagram-node" style="cursor:pointer">
+      ${selOutline}
+      <rect x="${node.x}" y="${node.y}" width="${node.w}" height="${node.h}" rx="5" ry="5" fill="#FFFFFF" stroke="${selStroke || theme.erdBorder}" stroke-width="2" filter="url(#soft-shadow)"/>
+      <rect x="${node.x + 5}" y="${node.y + 5}" width="${node.w - 10}" height="${node.h - 10}" rx="2.5" ry="2.5" fill="none" stroke="${selStroke || theme.erdBorder}" stroke-width="1.5"/>
+      ${renderMultilineText(lines, cx, cy + 1, 13.5, 19, theme.processBodyText, 800, "'Cairo', 'IBM Plex Sans Arabic', sans-serif")}
+    </g>`;
+  }
+
   if (node.type === 'erd_chen_relation') {
     const cx = node.x + node.w / 2;
     const cy = node.y + node.h / 2;
@@ -187,15 +199,35 @@ function renderNodeSvg(
     </g>`;
   }
 
+  if (node.type === 'erd_chen_identifying_relation') {
+    const cx = node.x + node.w / 2;
+    const cy = node.y + node.h / 2;
+    const outerPts = `${cx},${node.y} ${node.x + node.w},${cy} ${cx},${node.y + node.h} ${node.x},${cy}`;
+    const insetX = 7;
+    const insetY = 7;
+    const innerPts = `${cx},${node.y + insetY} ${node.x + node.w - insetX},${cy} ${cx},${node.y + node.h - insetY} ${node.x + insetX},${cy}`;
+    return `<g data-node-id="${escapeXml(node.id)}" class="diagram-node" style="cursor:pointer">
+      ${selOutline}
+      <polygon points="${outerPts}" fill="#FFFFFF" stroke="${selStroke || theme.erdBorder}" stroke-width="2" filter="url(#soft-shadow)"/>
+      <polygon points="${innerPts}" fill="none" stroke="${selStroke || theme.erdBorder}" stroke-width="1.4"/>
+      <text x="${cx}" y="${cy + 1}" text-anchor="middle" dominant-baseline="central" fill="${theme.processBodyText}" font-family="'Cairo', 'IBM Plex Sans Arabic', sans-serif" font-size="12.5" font-weight="800" direction="rtl">${escapeXml(node.label)}</text>
+    </g>`;
+  }
+
   if (node.type === 'erd_attr') {
     const cx = node.x + node.w / 2;
     const cy = node.y + node.h / 2;
     const rx = node.w / 2;
     const ry = node.h / 2;
     const rot = node.rotation ?? 0;
+    const isKey = Boolean(node.isPk || node.isPartialKey);
     const pkUnderline = node.isPk ? 'text-decoration="underline"' : '';
-    const strokeCol = selStroke || (node.isPk ? theme.erdBorder : '#475569');
-    const strokeW = node.isPk ? '1.7' : '1.25';
+    const strokeCol = selStroke || (isKey ? theme.erdBorder : '#475569');
+    const strokeW = isKey ? '1.7' : '1.25';
+    const partialLineHalf = Math.min(rx - 14, Math.max(24, node.label.length * 3.3));
+    const partialKeyDash = node.isPartialKey
+      ? `<line x1="${(cx - partialLineHalf).toFixed(1)}" y1="${(cy + 8.5).toFixed(1)}" x2="${(cx + partialLineHalf).toFixed(1)}" y2="${(cy + 8.5).toFixed(1)}" stroke="${theme.titleColor}" stroke-width="1.45" stroke-dasharray="4 2.5"/>`
+      : '';
     return `<g data-node-id="${escapeXml(node.id)}" class="diagram-node" transform="rotate(${rot} ${cx} ${cy})" style="cursor:pointer">
       ${
         isSelected
@@ -203,7 +235,28 @@ function renderNodeSvg(
           : ''
       }
       <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#FFFFFF" stroke="${strokeCol}" stroke-width="${strokeW}"/>
-      <text x="${cx}" y="${cy + 0.5}" text-anchor="middle" dominant-baseline="central" fill="${node.isPk ? theme.titleColor : theme.processBodyText}" font-family="'IBM Plex Sans Arabic', 'Cairo', sans-serif" font-size="11.5" font-weight="${node.isPk ? '800' : '600'}" ${pkUnderline} direction="rtl">${escapeXml(node.label)}</text>
+      <text x="${cx}" y="${cy + (node.isPartialKey ? -1 : 0.5)}" text-anchor="middle" dominant-baseline="central" fill="${isKey ? theme.titleColor : theme.processBodyText}" font-family="'IBM Plex Sans Arabic', 'Cairo', sans-serif" font-size="11.5" font-weight="${isKey ? '800' : '600'}" ${pkUnderline} direction="rtl">${escapeXml(node.label)}</text>
+      ${partialKeyDash}
+    </g>`;
+  }
+
+  if (node.type === 'erd_note') {
+    const lines = node.label.split('\n');
+    const lineHeight = 20;
+    const cx = node.x + node.w / 2;
+    const cy = node.y + node.h / 2;
+    const totalHeight = (lines.length - 1) * lineHeight;
+    const startY = cy - totalHeight / 2;
+    const tspans = lines
+      .map(
+        (line, idx) =>
+          `<tspan x="${cx.toFixed(1)}" y="${(startY + idx * lineHeight).toFixed(1)}" font-weight="${idx === 0 ? '800' : '600'}" fill="${idx === 0 ? theme.titleColor : theme.subtitleColor}">${escapeXml(line)}</tspan>`
+      )
+      .join('');
+    return `<g data-node-id="${escapeXml(node.id)}" class="diagram-node" style="cursor:pointer">
+      ${selOutline}
+      <rect x="${node.x}" y="${node.y}" width="${node.w}" height="${node.h}" rx="6" ry="6" fill="#F8FAFC" stroke="${selStroke || '#94A3B8'}" stroke-width="1.3" stroke-dasharray="5 3"/>
+      <text x="${cx.toFixed(1)}" y="${startY.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="'IBM Plex Sans Arabic', 'Cairo', sans-serif" font-size="10.5" direction="rtl">${tspans}</text>
     </g>`;
   }
 
@@ -302,9 +355,14 @@ function renderEdgeSvg(
     cardSvg += renderCard(edge.cardinalityEnd, cx, cy);
   }
 
+  const mainStrokeMarkup = edge.doubleLine
+    ? `<path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="butt"/>
+       <path d="${pathD}" fill="none" stroke="${theme.canvasBg}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="butt"/>`
+    : `<path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round" stroke-linecap="round" ${dashAttr} ${markerStart} ${markerEnd}/>`;
+
   return `<g data-edge-id="${escapeXml(edge.id)}" class="diagram-edge" style="cursor:pointer">
     <path d="${pathD}" fill="none" stroke="transparent" stroke-width="12"/>
-    <path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round" stroke-linecap="round" ${dashAttr} ${markerStart} ${markerEnd}/>
+    ${mainStrokeMarkup}
     ${labelSvg}
     ${cardSvg}
   </g>`;
@@ -322,22 +380,35 @@ function renderLegendSvg(
   if (isErd) {
     return `<g transform="translate(0, ${y})">
       <line x1="40" y1="0" x2="${width - 40}" y2="0" stroke="${theme.frameBorder}" stroke-width="1"/>
-      <rect x="${cx + 280}" y="13" width="28" height="18" rx="3" fill="#FFFFFF" stroke="${theme.erdBorder}" stroke-width="1.6"/>
-      <text x="${cx + 270}" y="22" text-anchor="end" dominant-baseline="central" fill="${theme.subtitleColor}" font-family="'IBM Plex Sans Arabic', sans-serif" font-size="11.5" font-weight="600">كينونة (Entity)</text>
+      <rect x="${cx + 680}" y="13" width="26" height="18" rx="3" fill="#FFFFFF" stroke="${theme.erdBorder}" stroke-width="1.6"/>
+      <text x="${cx + 670}" y="22" text-anchor="end" dominant-baseline="central" fill="${theme.subtitleColor}" font-family="'IBM Plex Sans Arabic', sans-serif" font-size="11.5" font-weight="600">كينونة (Entity)</text>
 
-      <polygon points="${cx + 125},10 ${cx + 139},22 ${cx + 125},34 ${cx + 111},22" fill="#FFFFFF" stroke="${theme.erdBorder}" stroke-width="1.6"/>
-      <text x="${cx + 101}" y="22" text-anchor="end" dominant-baseline="central" fill="${theme.subtitleColor}" font-family="'IBM Plex Sans Arabic', sans-serif" font-size="11.5" font-weight="600">علاقة (Relationship)</text>
+      <rect x="${cx + 515}" y="12" width="28" height="20" rx="3" fill="#FFFFFF" stroke="${theme.erdBorder}" stroke-width="1.6"/>
+      <rect x="${cx + 518.5}" y="15.5" width="21" height="13" rx="1.5" fill="none" stroke="${theme.erdBorder}" stroke-width="1.2"/>
+      <text x="${cx + 505}" y="22" text-anchor="end" dominant-baseline="central" fill="${theme.subtitleColor}" font-family="'IBM Plex Sans Arabic', sans-serif" font-size="11.5" font-weight="600">كينونة ضعيفة (Weak)</text>
 
-      <ellipse cx="${cx - 48}" cy="22" rx="18" ry="9" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
-      <text x="${cx - 74}" y="22" text-anchor="end" dominant-baseline="central" fill="${theme.subtitleColor}" font-family="'IBM Plex Sans Arabic', sans-serif" font-size="11.5" font-weight="600">صفة (Attribute)</text>
+      <polygon points="${cx + 335},10 ${cx + 349},22 ${cx + 335},34 ${cx + 321},22" fill="#FFFFFF" stroke="${theme.erdBorder}" stroke-width="1.6"/>
+      <text x="${cx + 313}" y="22" text-anchor="end" dominant-baseline="central" fill="${theme.subtitleColor}" font-family="'IBM Plex Sans Arabic', sans-serif" font-size="11.5" font-weight="600">علاقة (Relation)</text>
 
-      <ellipse cx="${cx - 196}" cy="22" rx="18" ry="9" fill="#FFFFFF" stroke="${theme.erdBorder}" stroke-width="1.6"/>
-      <text x="${cx - 196}" y="22" text-anchor="middle" dominant-baseline="central" fill="${theme.titleColor}" font-family="'IBM Plex Mono', monospace" font-size="9" font-weight="700" text-decoration="underline">id</text>
-      <text x="${cx - 222}" y="22" text-anchor="end" dominant-baseline="central" fill="${theme.subtitleColor}" font-family="'IBM Plex Sans Arabic', sans-serif" font-size="11.5" font-weight="600">مفتاح أساسي (PK)</text>
+      <polygon points="${cx + 150},9 ${cx + 166},22 ${cx + 150},35 ${cx + 134},22" fill="#FFFFFF" stroke="${theme.erdBorder}" stroke-width="1.6"/>
+      <polygon points="${cx + 150},13 ${cx + 161},22 ${cx + 150},31 ${cx + 139},22" fill="none" stroke="${theme.erdBorder}" stroke-width="1.15"/>
+      <text x="${cx + 126}" y="22" text-anchor="end" dominant-baseline="central" fill="${theme.subtitleColor}" font-family="'IBM Plex Sans Arabic', sans-serif" font-size="11.5" font-weight="600">علاقة تعريفية</text>
 
-      <rect x="${cx - 350}" y="13" width="18" height="18" rx="2" fill="#FFFFFF" stroke="${theme.erdBorder}" stroke-width="1.3"/>
-      <text x="${cx - 341}" y="22" text-anchor="middle" dominant-baseline="central" fill="${theme.processBodyText}" font-family="'IBM Plex Mono', monospace" font-size="10" font-weight="700">1/M</text>
-      <text x="${cx - 358}" y="22" text-anchor="end" dominant-baseline="central" fill="${theme.subtitleColor}" font-family="'IBM Plex Sans Arabic', sans-serif" font-size="11.5" font-weight="600">درجة العلاقة</text>
+      <ellipse cx="${cx - 12}" cy="22" rx="17" ry="9" fill="#FFFFFF" stroke="#475569" stroke-width="1.3"/>
+      <text x="${cx - 36}" y="22" text-anchor="end" dominant-baseline="central" fill="${theme.subtitleColor}" font-family="'IBM Plex Sans Arabic', sans-serif" font-size="11.5" font-weight="600">صفة (Attribute)</text>
+
+      <ellipse cx="${cx - 172}" cy="22" rx="17" ry="9" fill="#FFFFFF" stroke="${theme.erdBorder}" stroke-width="1.6"/>
+      <text x="${cx - 172}" y="22" text-anchor="middle" dominant-baseline="central" fill="${theme.titleColor}" font-family="'IBM Plex Mono', monospace" font-size="9" font-weight="700" text-decoration="underline">PK</text>
+      <text x="${cx - 196}" y="22" text-anchor="end" dominant-baseline="central" fill="${theme.subtitleColor}" font-family="'IBM Plex Sans Arabic', sans-serif" font-size="11.5" font-weight="600">مفتاح أساسي</text>
+
+      <ellipse cx="${cx - 332}" cy="22" rx="17" ry="9" fill="#FFFFFF" stroke="${theme.erdBorder}" stroke-width="1.6"/>
+      <text x="${cx - 332}" y="21" text-anchor="middle" dominant-baseline="central" fill="${theme.titleColor}" font-family="'IBM Plex Mono', monospace" font-size="8.5" font-weight="700">PK*</text>
+      <line x1="${cx - 342}" y1="27" x2="${cx - 322}" y2="27" stroke="${theme.titleColor}" stroke-width="1.2" stroke-dasharray="3 2"/>
+      <text x="${cx - 356}" y="22" text-anchor="end" dominant-baseline="central" fill="${theme.subtitleColor}" font-family="'IBM Plex Sans Arabic', sans-serif" font-size="11.5" font-weight="600">مفتاح جزئي</text>
+
+      <rect x="${cx - 504}" y="13" width="26" height="18" rx="2" fill="#FFFFFF" stroke="${theme.erdBorder}" stroke-width="1.3"/>
+      <text x="${cx - 491}" y="22" text-anchor="middle" dominant-baseline="central" fill="${theme.processBodyText}" font-family="'IBM Plex Mono', monospace" font-size="9.5" font-weight="700">1/M/N</text>
+      <text x="${cx - 512}" y="22" text-anchor="end" dominant-baseline="central" fill="${theme.subtitleColor}" font-family="'IBM Plex Sans Arabic', sans-serif" font-size="11.5" font-weight="600">درجة العلاقة</text>
     </g>`;
   }
 

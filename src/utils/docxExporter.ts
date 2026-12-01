@@ -184,8 +184,14 @@ function buildTxbxParagraphs(
   fontSizeHalfPt: number,
   bold = true,
   align: 'center' | 'right' = 'center',
-  underline = false
+  underline: boolean | 'single' | 'dash' = false
 ): string {
+  const underlineXml =
+    underline === 'dash'
+      ? '<w:u w:val="dash"/>'
+      : underline
+        ? '<w:u w:val="single"/>'
+        : '';
   const lines = text.split('\n');
   return lines
     .map(
@@ -200,7 +206,7 @@ function buildTxbxParagraphs(
             <w:rFonts w:ascii="Cairo" w:hAnsi="Cairo" w:cs="Cairo"/>
             <w:rtl/>
             ${bold ? '<w:b/><w:bCs/>' : ''}
-            ${underline ? '<w:u w:val="single"/>' : ''}
+            ${underlineXml}
             <w:color w:val="${stripHash(colorHex)}"/>
             <w:sz w:val="${fontSizeHalfPt}"/>
             <w:szCs w:val="${fontSizeHalfPt}"/>
@@ -242,12 +248,13 @@ function dmlShape(opts: {
   fillHex?: string | null;
   strokeHex?: string | null;
   strokePt?: number;
+  strokeDash?: boolean;
   text?: string;
   textColor?: string;
   textSizeHalfPt?: number;
   textBold?: boolean;
   textAlign?: 'center' | 'right';
-  textUnderline?: boolean;
+  textUnderline?: boolean | 'single' | 'dash';
   topInsetEmu?: number;
   anchor?: 'ctr' | 't';
 }): string {
@@ -264,6 +271,7 @@ function dmlShape(opts: {
     fillHex = '#FFFFFF',
     strokeHex = '#1D3C78',
     strokePt = 1.5,
+    strokeDash = false,
     text,
     textColor = '#0F172A',
     textSizeHalfPt = 16,
@@ -288,8 +296,9 @@ function dmlShape(opts: {
     : '<a:noFill/>';
 
   const lnW = Math.round(strokePt * 12700);
+  const strokeDashXml = strokeDash ? '<a:prstDash val="dash"/>' : '';
   const strokeXml = strokeHex
-    ? `<a:ln w="${lnW}"><a:solidFill><a:srgbClr val="${stripHash(strokeHex)}"/></a:solidFill><a:round/></a:ln>`
+    ? `<a:ln w="${lnW}"><a:solidFill><a:srgbClr val="${stripHash(strokeHex)}"/></a:solidFill>${strokeDashXml}<a:round/></a:ln>`
     : '<a:ln><a:noFill/></a:ln>';
 
   const txbxXml =
@@ -343,6 +352,7 @@ function dmlPolylineArrow(opts: {
   arrowEnd?: boolean;
   thinHead?: boolean;
   dashed?: boolean;
+  doubleLine?: boolean;
 }): string {
   const {
     id,
@@ -355,6 +365,7 @@ function dmlPolylineArrow(opts: {
     arrowEnd = true,
     thinHead = false,
     dashed = false,
+    doubleLine = false,
   } = opts;
 
   if (waypoints.length < 2) return '';
@@ -398,7 +409,8 @@ function dmlPolylineArrow(opts: {
     })
     .join('');
 
-  const lnW = Math.round(strokePt * 12700);
+  const lnW = Math.round((doubleLine ? Math.max(strokePt, 2.8) : strokePt) * 12700);
+  const cmpdVal = doubleLine ? 'dbl' : 'sng';
   const headW = thinHead ? 'sm' : 'med';
   const headLen = thinHead ? 'sm' : 'med';
 
@@ -431,7 +443,7 @@ function dmlPolylineArrow(opts: {
         </a:pathLst>
       </a:custGeom>
       <a:noFill/>
-      <a:ln w="${lnW}" cap="flat" cmpd="sng" algn="ctr">
+      <a:ln w="${lnW}" cap="flat" cmpd="${cmpdVal}" algn="ctr">
         <a:solidFill><a:srgbClr val="${stripHash(strokeHex)}"/></a:solidFill>
         ${dashXml}
         <a:round/>
@@ -602,6 +614,41 @@ function nodeToDrawingML(
     });
   }
 
+  if (node.type === 'erd_chen_weak_entity') {
+    const insetPx = 5;
+    const outer = dmlShape({
+      id: ctx.nextId(),
+      name: `ERD_WeakOuter_${node.id}`,
+      x,
+      y,
+      w,
+      h,
+      prst: 'roundRect',
+      roundAdj: 7000,
+      fillHex: '#FFFFFF',
+      strokeHex: theme.erdBorder,
+      strokePt: 1.6,
+    });
+    const inner = dmlShape({
+      id: ctx.nextId(),
+      name: `ERD_WeakInner_${node.id}`,
+      x: toEmu(node.x + insetPx + ctx.padPx, ctx.scaleEmu),
+      y: toEmu(node.y + insetPx + ctx.padPx, ctx.scaleEmu),
+      w: toSizeEmu(node.w - insetPx * 2, ctx.scaleEmu),
+      h: toSizeEmu(node.h - insetPx * 2, ctx.scaleEmu),
+      prst: 'roundRect',
+      roundAdj: 5000,
+      fillHex: null,
+      strokeHex: theme.erdBorder,
+      strokePt: 1.15,
+      text: node.label,
+      textColor: theme.processBodyText,
+      textSizeHalfPt: 16,
+      textBold: true,
+    });
+    return outer + inner;
+  }
+
   if (node.type === 'erd_chen_relation') {
     return dmlShape({
       id: ctx.nextId(),
@@ -621,7 +668,41 @@ function nodeToDrawingML(
     });
   }
 
+  if (node.type === 'erd_chen_identifying_relation') {
+    const insetPx = 7;
+    const outer = dmlShape({
+      id: ctx.nextId(),
+      name: `ERD_IdRelOuter_${node.id}`,
+      x,
+      y,
+      w,
+      h,
+      prst: 'diamond',
+      fillHex: '#FFFFFF',
+      strokeHex: theme.erdBorder,
+      strokePt: 1.6,
+    });
+    const inner = dmlShape({
+      id: ctx.nextId(),
+      name: `ERD_IdRelInner_${node.id}`,
+      x: toEmu(node.x + insetPx + ctx.padPx, ctx.scaleEmu),
+      y: toEmu(node.y + insetPx + ctx.padPx, ctx.scaleEmu),
+      w: toSizeEmu(node.w - insetPx * 2, ctx.scaleEmu),
+      h: toSizeEmu(node.h - insetPx * 2, ctx.scaleEmu),
+      prst: 'diamond',
+      fillHex: null,
+      strokeHex: theme.erdBorder,
+      strokePt: 1.1,
+      text: node.label,
+      textColor: theme.processBodyText,
+      textSizeHalfPt: 14,
+      textBold: true,
+    });
+    return outer + inner;
+  }
+
   if (node.type === 'erd_attr') {
+    const isKey = Boolean(node.isPk || node.isPartialKey);
     return dmlShape({
       id: ctx.nextId(),
       name: `ERD_Attr_${node.id}`,
@@ -632,14 +713,38 @@ function nodeToDrawingML(
       prst: 'ellipse',
       rotDeg: node.rotation ?? 0,
       fillHex: '#FFFFFF',
-      strokeHex: node.isPk ? theme.erdBorder : '#475569',
-      strokePt: node.isPk ? 1.4 : 1.0,
+      strokeHex: isKey ? theme.erdBorder : '#475569',
+      strokePt: isKey ? 1.4 : 1.0,
       text: node.label,
-      textColor: node.isPk ? theme.titleColor : theme.processBodyText,
+      textColor: isKey ? theme.titleColor : theme.processBodyText,
       textSizeHalfPt: 13,
       textBold: true,
-      textUnderline: Boolean(node.isPk),
+      textUnderline: node.isPartialKey ? 'dash' : Boolean(node.isPk),
       topInsetEmu: 6350,
+    });
+  }
+
+  if (node.type === 'erd_note') {
+    return dmlShape({
+      id: ctx.nextId(),
+      name: `ERD_Note_${node.id}`,
+      x,
+      y,
+      w,
+      h,
+      prst: 'roundRect',
+      roundAdj: 5000,
+      fillHex: '#F8FAFC',
+      strokeHex: '#94A3B8',
+      strokePt: 1.0,
+      strokeDash: true,
+      text: node.label,
+      textColor: theme.subtitleColor,
+      textSizeHalfPt: 12,
+      textBold: false,
+      textAlign: 'center',
+      topInsetEmu: 19050,
+      anchor: 'ctr',
     });
   }
 
@@ -726,6 +831,7 @@ function edgeToDrawingML(
     arrowEnd: edge.arrowEnd !== false,
     thinHead: Boolean(edge.thinAttrArrow),
     dashed: Boolean(edge.dashed),
+    doubleLine: Boolean(edge.doubleLine),
   });
 
   let labelXml = '';
@@ -812,7 +918,7 @@ function vmlTextboxContent(
   fontSizeHalfPt: number,
   bold = true,
   align: 'center' | 'right' = 'center',
-  underline = false
+  underline: boolean | 'single' | 'dash' = false
 ): string {
   return `<v:textbox inset="2pt,2pt,2pt,2pt" style="mso-fit-shape-to-text:f">
     <w:txbxContent>${buildTxbxParagraphs(
@@ -835,6 +941,7 @@ function vmlBoundedPathShape(opts: {
   arrowStart?: boolean;
   arrowEnd?: boolean;
   dashed?: boolean;
+  doubleLine?: boolean;
 }): string {
   const {
     id,
@@ -845,6 +952,7 @@ function vmlBoundedPathShape(opts: {
     arrowStart = false,
     arrowEnd = true,
     dashed = false,
+    doubleLine = false,
   } = opts;
   if (waypoints.length < 2) return '';
 
@@ -877,9 +985,11 @@ function vmlBoundedPathShape(opts: {
   const endAttr = arrowEnd ? ' endarrow="classic"' : '';
   const startAttr = arrowStart ? ' startarrow="classic"' : '';
   const dashAttr = dashed ? ' dashstyle="dash"' : '';
+  const lineStyleAttr = doubleLine ? ' linestyle="thinThin"' : '';
+  const effPt = doubleLine ? Math.max(strokePt, 2.6) : strokePt;
 
-  return `<v:shape id="${id}" coordorigin="0,0" coordsize="${bw},${bh}" path="${pathCmds} e" style="position:absolute;left:${bx};top:${by};width:${bw};height:${bh}" filled="f" strokecolor="${strokeHex}" strokeweight="${strokePt}pt">
-    <v:stroke joinstyle="round"${startAttr}${endAttr}${dashAttr}/>
+  return `<v:shape id="${id}" coordorigin="0,0" coordsize="${bw},${bh}" path="${pathCmds} e" style="position:absolute;left:${bx};top:${by};width:${bw};height:${bh}" filled="f" strokecolor="${strokeHex}" strokeweight="${effPt}pt">
+    <v:stroke joinstyle="round"${startAttr}${endAttr}${dashAttr}${lineStyleAttr}/>
   </v:shape>`;
 }
 
@@ -944,17 +1054,41 @@ function nodeToVmlFallback(
     </v:roundrect>`;
   }
 
+  if (node.type === 'erd_chen_weak_entity') {
+    return `
+      <v:roundrect id="${idBase}_out" arcsize="4000f" style="position:absolute;left:${x};top:${y};width:${w};height:${h}" fillcolor="#FFFFFF" strokecolor="${theme.erdBorder}" strokeweight="1.5pt"/>
+      <v:roundrect id="${idBase}_in" arcsize="3000f" style="position:absolute;left:${x + 5};top:${y + 5};width:${w - 10};height:${h - 10}" filled="f" strokecolor="${theme.erdBorder}" strokeweight="1.1pt">
+        ${vmlTextboxContent(node.label, theme.processBodyText, 16, true, 'center')}
+      </v:roundrect>`;
+  }
+
   if (node.type === 'erd_chen_relation') {
     return `<v:shape id="${idBase}" coordsize="100,100" path="m 50,0 l 100,50 l 50,100 l 0,50 x e" style="position:absolute;left:${x};top:${y};width:${w};height:${h}" fillcolor="#FFFFFF" strokecolor="${theme.erdBorder}" strokeweight="1.5pt">
       ${vmlTextboxContent(node.label, theme.processBodyText, 15, true, 'center')}
     </v:shape>`;
   }
 
+  if (node.type === 'erd_chen_identifying_relation') {
+    return `
+      <v:shape id="${idBase}_out" coordsize="100,100" path="m 50,0 l 100,50 l 50,100 l 0,50 x e" style="position:absolute;left:${x};top:${y};width:${w};height:${h}" fillcolor="#FFFFFF" strokecolor="${theme.erdBorder}" strokeweight="1.5pt"/>
+      <v:shape id="${idBase}_in" coordsize="100,100" path="m 50,0 l 100,50 l 50,100 l 0,50 x e" style="position:absolute;left:${x + 7};top:${y + 7};width:${w - 14};height:${h - 14}" filled="f" strokecolor="${theme.erdBorder}" strokeweight="1.1pt">
+        ${vmlTextboxContent(node.label, theme.processBodyText, 14, true, 'center')}
+      </v:shape>`;
+  }
+
   if (node.type === 'erd_attr') {
     const rot = node.rotation ?? 0;
-    return `<v:oval id="${idBase}" style="position:absolute;left:${x};top:${y};width:${w};height:${h};rotation:${rot}" fillcolor="#FFFFFF" strokecolor="${node.isPk ? theme.erdBorder : '#475569'}" strokeweight="${node.isPk ? '1.3' : '0.9'}pt">
-      ${vmlTextboxContent(node.label, node.isPk ? theme.titleColor : theme.processBodyText, 13, true, 'center', Boolean(node.isPk))}
+    const isKey = Boolean(node.isPk || node.isPartialKey);
+    return `<v:oval id="${idBase}" style="position:absolute;left:${x};top:${y};width:${w};height:${h};rotation:${rot}" fillcolor="#FFFFFF" strokecolor="${isKey ? theme.erdBorder : '#475569'}" strokeweight="${isKey ? '1.3' : '0.9'}pt">
+      ${vmlTextboxContent(node.label, isKey ? theme.titleColor : theme.processBodyText, 13, true, 'center', node.isPartialKey ? 'dash' : Boolean(node.isPk))}
     </v:oval>`;
+  }
+
+  if (node.type === 'erd_note') {
+    return `<v:roundrect id="${idBase}" arcsize="3500f" style="position:absolute;left:${x};top:${y};width:${w};height:${h}" fillcolor="#F8FAFC" strokecolor="#94A3B8" strokeweight="0.9pt">
+      <v:stroke dashstyle="dash"/>
+      ${vmlTextboxContent(node.label, theme.subtitleColor, 12, false, 'center')}
+    </v:roundrect>`;
   }
 
   return `<v:rect id="${idBase}" style="position:absolute;left:${x};top:${y};width:${w};height:${h}" fillcolor="#FFFFFF" strokecolor="${theme.erdBorder}" strokeweight="1.5pt">
@@ -978,6 +1112,7 @@ function edgeToVmlFallback(
     arrowStart: edge.arrowStart === true,
     arrowEnd: edge.arrowEnd !== false,
     dashed: Boolean(edge.dashed),
+    doubleLine: Boolean(edge.doubleLine),
   });
 
   let labelXml = '';
@@ -1188,13 +1323,20 @@ function buildDiagramSpecTable(diagram: DiagramSpec, theme: DiagramTheme): strin
 
   if (diagram.category === 'erd') {
     const entities = diagram.nodes.filter(
-      (n) => n.type === 'erd_entity' || n.type === 'erd_chen_entity'
+      (n) =>
+        n.type === 'erd_entity' ||
+        n.type === 'erd_chen_entity' ||
+        n.type === 'erd_chen_weak_entity'
     );
     const rows = entities.map((e, i) => {
+      const entityTitle =
+        e.type === 'erd_chen_weak_entity'
+          ? `${e.label.replace(/\n/g, ' ')} (كينونة ضعيفة)`
+          : e.label.replace(/\n/g, ' ');
       if (e.attributes && e.attributes.length > 0) {
         return [
           String(i + 1),
-          e.label,
+          entityTitle,
           e.attributes
             .map((a) => (a.key ? `${a.name} (${a.key})` : a.name))
             .join(' ، '),
@@ -1204,14 +1346,20 @@ function buildDiagramSpecTable(diagram: DiagramSpec, theme: DiagramTheme): strin
         .filter((ed) => ed.from === e.id && ed.thinAttrArrow)
         .map((ed) => nodeMap.get(ed.to))
         .filter((n): n is DiagramNode => Boolean(n))
-        .map((a) => (a.isPk ? `${a.label} (PK)` : a.label));
-      return [String(i + 1), e.label, linkedAttrs.join(' ، ')];
+        .map((a) =>
+          a.isPk
+            ? `${a.label} (PK)`
+            : a.isPartialKey
+              ? `${a.label} (Partial Key)`
+              : a.label
+        );
+      return [String(i + 1), entityTitle, linkedAttrs.join(' ، ')];
     });
     return wTable(
-      ['م', 'الكينونة (Entity)', 'الصفات والمفتاح الأساسي (PK)'],
+      ['م', 'الكينونة (Entity)', 'الصفات والمفاتيح (PK / Partial Key)'],
       rows,
       theme.processHeaderFill,
-      [900, 4200, 9700]
+      [900, 4400, 9500]
     );
   }
 

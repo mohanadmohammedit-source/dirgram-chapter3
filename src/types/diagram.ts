@@ -7,8 +7,11 @@ export type NodeType =
   | 'erd_entity'
   | 'erd_relation'
   | 'erd_chen_entity'
+  | 'erd_chen_weak_entity'
   | 'erd_chen_relation'
-  | 'erd_attr';
+  | 'erd_chen_identifying_relation'
+  | 'erd_attr'
+  | 'erd_note';
 
 export interface ErdAttribute {
   name: string;
@@ -23,6 +26,7 @@ export interface DiagramNode {
   attributes?: ErdAttribute[];
   rotation?: number;
   isPk?: boolean;
+  isPartialKey?: boolean;
   x: number;
   y: number;
   w: number;
@@ -41,6 +45,7 @@ export interface DiagramEdge {
   arrowEnd?: boolean;
   thinAttrArrow?: boolean;
   dashed?: boolean;
+  doubleLine?: boolean;
   cardinalityStart?: string;
   cardinalityEnd?: string;
   cardinalityStartPos?: [number, number];

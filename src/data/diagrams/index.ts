@@ -1,13 +1,20 @@
 import type { DiagramSpec } from '../../types/diagram';
 import { CONTEXT_DIAGRAM, LEVEL0_DIAGRAM } from './contextAndLevel0';
+import {
+  CONTEXT_DIAGRAM_REVISED,
+  LEVEL0_DIAGRAM_REVISED,
+} from './contextAndLevel0Revised';
 import { LEVEL1_P1, LEVEL1_P2, LEVEL1_P3, LEVEL1_P4 } from './level1Part1';
 import { LEVEL1_P5, LEVEL1_P6, LEVEL1_P7 } from './level1Part2';
 import { LEVEL2_DIAGRAMS } from './level2';
 import { ERD_DIAGRAM } from './erd';
 
+export { CONTEXT_DIAGRAM, LEVEL0_DIAGRAM };
+export { CONTEXT_DIAGRAM_REVISED, LEVEL0_DIAGRAM_REVISED };
+
 export const ALL_DIAGRAMS: DiagramSpec[] = [
-  CONTEXT_DIAGRAM,
-  LEVEL0_DIAGRAM,
+  CONTEXT_DIAGRAM_REVISED,
+  LEVEL0_DIAGRAM_REVISED,
   LEVEL1_P1,
   LEVEL1_P2,
   LEVEL1_P3,
