@@ -815,12 +815,12 @@ function nodeToDrawingML(
 /**
  * Converts a DiagramEdge to native DrawingML <wps:wsp> arrow + label box + cardinality boxes
  */
-function edgeToDrawingML(
+function edgeLineToDrawingML(
   edge: DiagramEdge,
   theme: DiagramTheme,
   ctx: DrawingCtx
 ): string {
-  const arrowXml = dmlPolylineArrow({
+  return dmlPolylineArrow({
     id: ctx.nextId(),
     name: `Flow_${edge.id}`,
     waypoints: edge.waypoints,
@@ -833,7 +833,13 @@ function edgeToDrawingML(
     dashed: Boolean(edge.dashed),
     doubleLine: Boolean(edge.doubleLine),
   });
+}
 
+function edgeLabelToDrawingML(
+  edge: DiagramEdge,
+  theme: DiagramTheme,
+  ctx: DrawingCtx
+): string {
   let labelXml = '';
   if (edge.label && edge.label.trim().length > 0) {
     const lines = edge.label.split('\n');
@@ -905,7 +911,15 @@ function edgeToDrawingML(
     });
   }
 
-  return arrowXml + labelXml + cardXml;
+  return labelXml + cardXml;
+}
+
+function edgeToDrawingML(
+  edge: DiagramEdge,
+  theme: DiagramTheme,
+  ctx: DrawingCtx
+): string {
+  return edgeLineToDrawingML(edge, theme, ctx) + edgeLabelToDrawingML(edge, theme, ctx);
 }
 
 // ============================================================================
@@ -1187,9 +1201,12 @@ function diagramToEditableWordParagraph(
     strokePt: 0.9,
   });
 
-  // Edges first, then Nodes on top (identical layering to SVG!)
-  const edgesDml = diagram.edges
-    .map((e) => edgeToDrawingML(e, theme, ctx))
+  // Strict layering: Edge lines -> Edge labels -> Nodes (100% overlap-free!)
+  const edgeLinesDml = diagram.edges
+    .map((e) => edgeLineToDrawingML(e, theme, ctx))
+    .join('');
+  const edgeLabelsDml = diagram.edges
+    .map((e) => edgeLabelToDrawingML(e, theme, ctx))
     .join('');
   const nodesDml = diagram.nodes
     .map((n) => nodeToDrawingML(n, theme, ctx))
@@ -1215,7 +1232,8 @@ function diagramToEditableWordParagraph(
               </a:xfrm>
             </wpg:grpSpPr>
             ${bgFrameDml}
-            ${edgesDml}
+            ${edgeLinesDml}
+            ${edgeLabelsDml}
             ${nodesDml}
           </wpg:wgp>
         </a:graphicData>

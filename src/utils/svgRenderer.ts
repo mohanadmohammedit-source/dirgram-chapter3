@@ -13,43 +13,15 @@ function escapeXml(str: string): string {
 /**
  * Generates an orthogonal SVG path with subtle rounded corners (r=6px) for clean academic aesthetics.
  */
-export function buildOrthogonalPath(waypoints: [number, number][], radius = 6): string {
-  if (waypoints.length === 0) return '';
+export function buildOrthogonalPath(waypoints: [number, number][], radius = 0): string {
+  if (waypoints.length === 0) return "";
   if (waypoints.length === 1) return `M ${waypoints[0][0]} ${waypoints[0][1]}`;
-  if (waypoints.length === 2) {
-    return `M ${waypoints[0][0]} ${waypoints[0][1]} L ${waypoints[1][0]} ${waypoints[1][1]}`;
-  }
 
+  // Sharp orthogonal right angles (pure L commands, zero rounded corners)
   let d = `M ${waypoints[0][0]} ${waypoints[0][1]}`;
-  for (let i = 1; i < waypoints.length - 1; i++) {
-    const prev = waypoints[i - 1];
-    const curr = waypoints[i];
-    const next = waypoints[i + 1];
-
-    const dx1 = curr[0] - prev[0];
-    const dy1 = curr[1] - prev[1];
-    const len1 = Math.hypot(dx1, dy1);
-
-    const dx2 = next[0] - curr[0];
-    const dy2 = next[1] - curr[1];
-    const len2 = Math.hypot(dx2, dy2);
-
-    const r = Math.min(radius, len1 / 2, len2 / 2);
-    if (r < 1 || len1 === 0 || len2 === 0) {
-      d += ` L ${curr[0]} ${curr[1]}`;
-      continue;
-    }
-
-    const startX = curr[0] - (dx1 / len1) * r;
-    const startY = curr[1] - (dy1 / len1) * r;
-    const endX = curr[0] + (dx2 / len2) * r;
-    const endY = curr[1] + (dy2 / len2) * r;
-
-    d += ` L ${startX.toFixed(1)} ${startY.toFixed(1)} Q ${curr[0]} ${curr[1]} ${endX.toFixed(1)} ${endY.toFixed(1)}`;
+  for (let i = 1; i < waypoints.length; i++) {
+    d += ` L ${waypoints[i][0]} ${waypoints[i][1]}`;
   }
-
-  const last = waypoints[waypoints.length - 1];
-  d += ` L ${last[0]} ${last[1]}`;
   return d;
 }
 
@@ -271,7 +243,7 @@ function renderNodeSvg(
   </g>`;
 }
 
-function renderEdgeSvg(
+function renderEdgeLineSvg(
   edge: DiagramEdge,
   theme: DiagramTheme,
   selectedEdgeId?: string | null
@@ -283,7 +255,7 @@ function renderEdgeSvg(
       ? '#475569'
       : theme.edgeStroke;
   const strokeWidth = isSelected ? 2.8 : edge.thinAttrArrow ? 1.3 : 2.2;
-  const pathD = buildOrthogonalPath(edge.waypoints, 6);
+  const pathD = buildOrthogonalPath(edge.waypoints, 0);
   const arrowEnd = edge.arrowEnd !== false;
   const arrowStart = edge.arrowStart === true;
 
@@ -298,6 +270,23 @@ function renderEdgeSvg(
     : '';
   const dashAttr = edge.dashed ? 'stroke-dasharray="6 4"' : '';
 
+  const mainStrokeMarkup = edge.doubleLine
+    ? `<path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="5.2" stroke-linejoin="miter" stroke-linecap="butt"/>
+       <path d="${pathD}" fill="none" stroke="${theme.canvasBg}" stroke-width="2.2" stroke-linejoin="miter" stroke-linecap="butt"/>`
+    : `<path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="miter" stroke-linecap="square" ${dashAttr} ${markerStart} ${markerEnd}/>`;
+
+  return `<g data-edge-id="${escapeXml(edge.id)}" class="diagram-edge" style="cursor:pointer">
+    <path d="${pathD}" fill="none" stroke="transparent" stroke-width="12"/>
+    ${mainStrokeMarkup}
+  </g>`;
+}
+
+function renderEdgeLabelSvg(
+  edge: DiagramEdge,
+  theme: DiagramTheme,
+  selectedEdgeId?: string | null
+): string {
+  const isSelected = selectedEdgeId === edge.id;
   let labelSvg = '';
   if (edge.label && edge.label.trim().length > 0) {
     const lines = edge.label.split('\n');
@@ -307,11 +296,13 @@ function renderEdgeSvg(
     const boxH = lines.length === 1 ? 24 : 20 * lines.length + 8;
     const [lx, ly] = edge.labelPos;
 
-    labelSvg = `<rect x="${(lx - boxW / 2).toFixed(1)}" y="${(ly - boxH / 2).toFixed(1)}" width="${boxW.toFixed(1)}" height="${boxH.toFixed(1)}" rx="4" fill="${theme.edgeLabelBg}" stroke="${isSelected ? '#2563EB' : theme.edgeLabelBorder}" stroke-width="${isSelected ? '1.5' : '0.9'}"/>
-      ${renderMultilineText(lines, lx, ly + 0.5, 11.5, 16, isSelected ? '#1D4ED8' : theme.edgeLabelText, 600)}`;
+    labelSvg = `<g data-edge-id="${escapeXml(edge.id)}" class="diagram-edge-label" style="cursor:pointer">
+      <rect x="${(lx - boxW / 2).toFixed(1)}" y="${(ly - boxH / 2).toFixed(1)}" width="${boxW.toFixed(1)}" height="${boxH.toFixed(1)}" rx="4" fill="${theme.edgeLabelBg}" stroke="${isSelected ? '#2563EB' : theme.edgeLabelBorder}" stroke-width="${isSelected ? '1.5' : '1.1'}" filter="url(#soft-shadow)"/>
+      ${renderMultilineText(lines, lx, ly + 0.5, 11.5, 16, isSelected ? '#1D4ED8' : theme.edgeLabelText, 700)}
+    </g>`;
   }
 
-  // Optional ERD cardinalities near start/end (supports Chen boxed [1]/[M] style!)
+  // Optional ERD cardinalities near start/end
   let cardSvg = '';
   const renderCard = (val: string, cx: number, cy: number) => {
     if (edge.boxedCardinality) {
@@ -355,17 +346,15 @@ function renderEdgeSvg(
     cardSvg += renderCard(edge.cardinalityEnd, cx, cy);
   }
 
-  const mainStrokeMarkup = edge.doubleLine
-    ? `<path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="5.2" stroke-linejoin="round" stroke-linecap="butt"/>
-       <path d="${pathD}" fill="none" stroke="${theme.canvasBg}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="butt"/>`
-    : `<path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linejoin="round" stroke-linecap="round" ${dashAttr} ${markerStart} ${markerEnd}/>`;
+  return labelSvg + cardSvg;
+}
 
-  return `<g data-edge-id="${escapeXml(edge.id)}" class="diagram-edge" style="cursor:pointer">
-    <path d="${pathD}" fill="none" stroke="transparent" stroke-width="12"/>
-    ${mainStrokeMarkup}
-    ${labelSvg}
-    ${cardSvg}
-  </g>`;
+function renderEdgeSvg(
+  edge: DiagramEdge,
+  theme: DiagramTheme,
+  selectedEdgeId?: string | null
+): string {
+  return renderEdgeLineSvg(edge, theme, selectedEdgeId) + "\n" + renderEdgeLabelSvg(edge, theme, selectedEdgeId);
 }
 
 function renderLegendSvg(
@@ -457,8 +446,11 @@ export function renderDiagramToSvgString(
   const totalW = diagram.width;
   const totalH = diagram.height + headerOffset + legendHeight + footerHeight;
 
-  const edgesMarkup = diagram.edges
-    .map((e) => renderEdgeSvg(e, theme, selectedEdgeId))
+  const edgeLinesMarkup = diagram.edges
+    .map((e) => renderEdgeLineSvg(e, theme, selectedEdgeId))
+    .join('\n');
+  const edgeLabelsMarkup = diagram.edges
+    .map((e) => renderEdgeLabelSvg(e, theme, selectedEdgeId))
     .join('\n');
   const nodesMarkup = diagram.nodes
     .map((n) => renderNodeSvg(n, theme, selectedNodeId))
@@ -509,7 +501,8 @@ export function renderDiagramToSvgString(
   ${frameMarkup}
   ${headerMarkup}
   <g transform="translate(0, ${headerOffset})">
-    ${edgesMarkup}
+    ${edgeLinesMarkup}
+    ${edgeLabelsMarkup}
     ${nodesMarkup}
   </g>
   ${legendMarkup}
